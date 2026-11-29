@@ -22,6 +22,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -194,6 +196,19 @@ private fun FormCard(w: World) {
             Stat("${w.fatigue.toInt()}", t("усталость, 7 дн.", "fatigue, 7 d"))
             Stat(Fmt.km(w.lastWeekKm * 1000, ru), t("за 7 дней", "last 7 days"))
         }
+        var how by remember { mutableStateOf(false) }
+        Text(if (how) t("Скрыть", "Hide") else t("Как это считается?", "How is this counted?"), style = T.Small.copy(color = C.seal),
+            modifier = Modifier.padding(top = 8.dp).clickable { how = !how })
+        if (how) Text(t(
+            "У каждого дозора есть нагрузка. С пульсом — по нему: каждая минута весит тем больше, чем ближе пульс к максимальному, и растёт это круто, а не ровно. Без пульса — по времени, по темпу против вашего обычного и по набору высоты.\n\n" +
+                "Закалка — средняя нагрузка в день примерно за шесть недель, свежие дни весят больше. Растёт и тает медленно: это то, к чему тело привыкло.\n\n" +
+                "Усталость — то же за последнюю неделю. Быстро растёт после тяжёлых дней и быстро уходит на отдыхе.\n\n" +
+                "Состояние — их разница. Усталость намного выше закалки — «Устали» или «Выбились из сил»; ниже — «Полны сил». Больше десяти дней без дозоров — «Засиделись».",
+            "Every patrol has a load. With a pulse, it comes from that: each minute weighs more the closer the pulse is to your maximum, and steeply so. Without one, from the time, the pace against your usual, and the climb.\n\n" +
+                "Fitness is the average load a day over about six weeks, recent days weighing more. It rises and fades slowly: it's what the body is used to.\n\n" +
+                "Fatigue is the same over the last week. It jumps after hard days and drains quickly with rest.\n\n" +
+                "Condition is the gap between them. Fatigue well above fitness reads Tired or Worn out; below it, Fresh. Over ten days without a patrol reads Idle."),
+            style = T.Small, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

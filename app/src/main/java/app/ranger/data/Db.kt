@@ -22,6 +22,9 @@ interface RangerDao {
     @Query("SELECT * FROM runs WHERE start BETWEEN :from AND :to") suspend fun runsBetween(from: Long, to: Long): List<Run>
     @Query("SELECT * FROM runs WHERE weatherDone = 0 AND lat IS NOT NULL ORDER BY start DESC LIMIT :n") suspend fun needWeather(n: Int): List<Run>
     @Query("SELECT * FROM runs WHERE terrainDone = 0 AND hasTrack = 1 ORDER BY start DESC LIMIT :n") suspend fun needTerrain(n: Int): List<Run>
+    @Query("UPDATE runs SET surges = :n WHERE id = :id") suspend fun setSurges(id: Long, n: Int)
+    /** Asks for every track's land to be looked at again (the rule for it changed). */
+    @Query("UPDATE runs SET terrainDone = 0 WHERE hasTrack = 1") suspend fun redoTerrain()
     @Query("SELECT COUNT(*) FROM runs") suspend fun count(): Int
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(r: Run): Long
     @Update suspend fun update(r: Run)

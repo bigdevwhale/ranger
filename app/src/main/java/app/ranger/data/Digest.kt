@@ -146,24 +146,48 @@ object Digest {
         return if (best == Double.MAX_VALUE) 0 else best.toInt()
     }
 
-    /** Counts surges: 20 s – 5 min stretches at least 18% faster than the run's median moving speed. */
+    /** Surges in a stored track, counted afresh (when the rule for them changes). */
+    fun surgesOf(points: List<Pt>): Int {
+        val pts = clean(points)
+        val d = cumulative(pts)
+        return if (d.size > 30) surges(LongArray(pts.size) { pts[it].at }, d) else 0
+    }
+
+    /**
+     * Counts surges: stretches of 40 s – 5 min at least 20% faster than the run's median moving speed, the speed
+     * taken over the 30 s around each moment. Longer than that window, so one GPS leap (the fix lost under trees,
+     * then catching up) can't pass for a surge; and a stretch starting within 30 s of standing still, or of a frozen
+     * fix, is getting going again, not a surge.
+     */
     fun surges(t: LongArray, d: DoubleArray): Int {
         val n = t.size
         val speed = DoubleArray(n)
-        var a = 0
+        val stopped = BooleanArray(n)
+        var a = 0; var z = 0; var s = 0
         for (b in 0 until n) {
-            while (a < b && t[b] - t[a] > 20_000) a++
-            val dt = (t[b] - t[a]) / 1000.0
-            speed[b] = if (dt > 0) (d[b] - d[a]) / dt else 0.0
+            // speed over the 30 s around each sample, so a stretch shows where it is, not after it
+            while (a < b && t[b] - t[a] > 15_000) a++
+            if (z < b) z = b
+            while (z + 1 < n && t[z + 1] - t[b] <= 15_000) z++
+            val dt = (t[z] - t[a]) / 1000.0
+            speed[b] = if (dt > 0) (d[z] - d[a]) / dt else 0.0
+            while (s < b && t[b] - t[s] > 10_000) s++
+            val ds = (t[b] - t[s]) / 1000.0
+            stopped[b] = ds >= 5 && (d[b] - d[s]) / ds < 1.0
         }
-        val moving = speed.filter { it > 1.2 }.sorted()
+        val moving = speed.filter { it > 1.5 }.sorted()
         if (moving.size < 20) return 0
         val med = moving[moving.size / 2]
-        var count = 0; var since = -1L
+        var count = 0; var lastStop = Long.MIN_VALUE / 2
+        var inside = false; var since = 0L; var fromStop = false
         for (i in 0 until n) {
-            val fast = speed[i] > med * 1.18
-            if (fast && since < 0) since = t[i]
-            if (!fast && since >= 0) { val len = t[i] - since; if (len in 20_000..300_000) count++; since = -1 }
+            if (stopped[i]) lastStop = t[i]
+            val fast = speed[i] > med * 1.2
+            if (fast && !inside) { inside = true; since = t[i]; fromStop = t[i] - lastStop < 30_000 }
+            if (!fast && inside) {
+                if (!fromStop && (t[i] - since) in 40_000..300_000) count++
+                inside = false
+            }
         }
         return count
     }

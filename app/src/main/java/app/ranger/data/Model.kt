@@ -49,7 +49,7 @@ data class Run(
     val snowCm: Double? = null,
     val windKmh: Double? = null,
     val terrainDone: Boolean = false,
-    /** Share of the track within ~60 m of water, and inside parks or woods. */
+    /** Share of the track within ~60 m of water, and inside parks, woods or open country (not lawns). */
     val nearWater: Float? = null,
     val inGreen: Float? = null,
     val importedAt: Long = System.currentTimeMillis(),

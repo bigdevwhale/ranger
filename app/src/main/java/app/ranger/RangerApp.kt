@@ -3,11 +3,13 @@ package app.ranger
 import android.app.Application
 import android.content.Context
 import app.ranger.data.DemoSeed
+import app.ranger.data.Digest
 import app.ranger.data.Health
 import app.ranger.data.Importer
 import app.ranger.data.RangerDb
 import app.ranger.data.SettingsStore
 import app.ranger.data.Terrain
+import app.ranger.data.TrackFile
 import app.ranger.data.Weather
 import app.ranger.domain.World
 import app.ranger.ui.sheets.syncHealth
@@ -64,6 +66,27 @@ class AppContainer(context: Context) {
     private var steward: Job? = null
 
     /**
+     * Once after the rules change: surges counted again from each stored track, and the land of every track looked
+     * at again (the terrain pass below then does it, a batch at a time). The demo's patrols are made up, so it skips.
+     */
+    private suspend fun recount(ru: Boolean) {
+        if (settings.now().recount >= RECOUNT) return
+        if (!BuildConfig.DEMO) {
+            busy.value = if (ru) "Пересчитываем дозоры…" else "Recounting patrols…"
+            withContext(Dispatchers.IO) {
+                for (r in dao.runList()) {
+                    val pts = TrackFile.read(app, r.id)
+                    if (pts.isEmpty()) continue
+                    val n = Digest.surgesOf(pts)
+                    if (n != r.surges) dao.setSurges(r.id, n)
+                }
+                dao.redoTerrain()
+            }
+        }
+        settings.update { it.copy(recount = RECOUNT) }
+    }
+
+    /**
      * Looks up what imported runs are missing: the weather they ran in, and the land they crossed. Quietly, a batch
      * at a time; whatever fails (no network) is tried again next time the app opens.
      */
@@ -73,6 +96,7 @@ class AppContainer(context: Context) {
         steward = scope.launch {
             val ru = app.ru
             try {
+                recount(ru)
                 while (true) {
                     val need = dao.needWeather(400)
                     if (need.isEmpty()) break
@@ -101,6 +125,8 @@ class AppContainer(context: Context) {
 }
 
 private const val FRESH_MS = 15 * 60_000L
+/** Bump when the rules for surges or terrain change, so runs already imported are counted again once. */
+private const val RECOUNT = 1
 
 class RangerApp : Application() {
     lateinit var container: AppContainer

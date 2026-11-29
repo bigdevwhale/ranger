@@ -39,10 +39,12 @@ data class Settings(
     val dismissed: Set<String> = emptySet(),
     /** Steps a day the ranger aims for. */
     val stepGoal: Int = 8000,
+    /** The version of the rules imported runs were last counted by; see [app.ranger.AppContainer.recount]. */
+    val recount: Int = 0,
 ) {
     fun json(): String = JSONObject().put("on", onboarded).put("n", name).put("mx", maxHr).put("rs", restHr)
         .put("h", hidden.joinToString(";") { "${it.lat},${it.lon},${it.radiusM}" }).put("hc", healthConnect).put("hcs", hcSince).put("hck", hcKinds.joinToString(",")).put("hcb", hcBackground)
-        .put("mu", music).put("ds", defaultShoe ?: -1).put("seen", seenUpTo).put("dis", dismissed.joinToString("\n")).put("sg", stepGoal).toString()
+        .put("mu", music).put("ds", defaultShoe ?: -1).put("seen", seenUpTo).put("dis", dismissed.joinToString("\n")).put("sg", stepGoal).put("rc", recount).toString()
 
     companion object {
         fun of(s: String?): Settings = runCatching {
@@ -55,6 +57,7 @@ data class Settings(
                 defaultShoe = o.optLong("ds", -1).takeIf { it >= 0 }, seenUpTo = o.optLong("seen"),
                 dismissed = o.optString("dis").split('\n').filter { it.isNotBlank() }.toSet(),
                 stepGoal = o.optInt("sg", 8000).coerceIn(1000, 50000),
+                recount = o.optInt("rc"),
             )
         }.getOrElse { Settings() }
     }
