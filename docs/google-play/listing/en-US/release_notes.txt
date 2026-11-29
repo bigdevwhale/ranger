@@ -1,1 +1,1 @@
-First release on Google Play. Health Connect is now read by itself when the app opens, so steps and patrols no longer wait for “Fetch now”. Background reading, about hourly, can be turned on in Settings → Health Connect.
+Boots can be edited: name, colour, the kilometres they came with and how many they should last, a limit of their own for each pair. Every campaign finished now earns a medal on a new "Campaigns" shelf in the hall of feats, and all of them together earn "Seasoned wayfarer". Campaigns finished earlier count too.

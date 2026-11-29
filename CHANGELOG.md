@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.5.0]
+
+- Boots can be edited: name, colour, the kilometres they came with, and how many they should last (700 unless set otherwise). Wear is counted against each pair's own limit, and a pair hung on the wall by mistake can be taken down.
+- Campaigns earn medals: each one finished strikes its medal on a new "Campaigns" shelf of the hall of feats, and finishing them all earns "Seasoned wayfarer". Campaigns finished earlier earn theirs too. The board says what a campaign gives and shows each medal.
+
+<!-- tg
+«Следопыт» 1.5.0.
+Сапоги теперь можно править: название, цвет, начальный пробег и сколько км они прослужат. Свой лимит задаётся каждой паре.
+За каждый пройденный поход — медаль в зале подвигов, за все походы — «Бывалый путник». Уже пройденные походы тоже засчитаны.
+-->
+
 ## [1.4.0]
 
 - Health Connect is read by itself when the app opens (at most every 15 minutes), so steps and patrols no longer wait for “Fetch now”.
