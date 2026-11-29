@@ -6,6 +6,20 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.5.1]
+
+- Surges are told apart from GPS: a fix lost under trees or between houses and catching up with a leap no longer reads as a surge, so even runs stop showing as intervals. A surge is now 40 s to 5 min at least 20% faster than the run's usual speed, and getting going after a stop doesn't count.
+- "Through woods" means parks, meadows and woods only; lawns and verges along city streets no longer count.
+- Runs already imported are counted again once, by the new rules.
+- The outpost explains fitness, fatigue and condition: "How is this counted?" under the numbers.
+
+<!-- tg
+«Следопыт» 1.5.1.
+Рывки больше не путаются со скачками GPS: ровные пробежки перестанут становиться «интервалами». Старые забеги пересчитаются сами.
+«Лесом» теперь считаются только парки, луга и леса, без городских газонов.
+На заставе появилась справка: как считаются закалка, усталость и состояние.
+-->
+
 ## [1.5.0]
 
 - Boots can be edited: name, colour, the kilometres they came with, and how many they should last (700 unless set otherwise). Wear is counted against each pair's own limit, and a pair hung on the wall by mistake can be taken down.
