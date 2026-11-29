@@ -8,6 +8,7 @@ import app.ranger.data.Settings
 import app.ranger.domain.Bestiary
 import app.ranger.domain.Cond
 import app.ranger.domain.Event
+import app.ranger.domain.Feat
 import app.ranger.domain.Form
 import app.ranger.domain.Kind
 import app.ranger.domain.Skill
@@ -101,6 +102,12 @@ class WorldTest {
         val st = w.quests.single()
         assertEquals(80, st.progress)
         assertTrue(st.doneAt != null)
+        // finishing it earns the campaign's medal, on the patrol that finished it
+        val medal = w.feats.getValue(Feat.TRACT)
+        assertTrue(medal.done)
+        assertEquals(st.doneAt, medal.by)
+        assertFalse(w.feats.getValue(Feat.PASS).done)
+        assertEquals(1.0, w.feats.getValue(Feat.WAYFARER).now, 0.0)
     }
 
     @Test fun stepsGiveValourWithoutTheRun() {

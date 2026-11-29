@@ -29,6 +29,7 @@ fun FeatGroup.ink(): Color = when (this) {
     FeatGroup.SKY -> Color(0xFF2E3157)
     FeatGroup.WORLD -> Color(0xFF2F5D7C)
     FeatGroup.LORE -> Color(0xFF5E3A5E)
+    FeatGroup.CAMPAIGN -> Color(0xFF7A4A2A)
 }
 
 /**

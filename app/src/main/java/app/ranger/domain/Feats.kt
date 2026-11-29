@@ -13,6 +13,7 @@ enum class FeatGroup(val title: L) {
     SKY(L("Небо и время", "Sky and hour")),
     WORLD(L("Люди и места", "People and places")),
     LORE(L("Бестиарий", "Bestiary")),
+    CAMPAIGN(L("Походы", "Campaigns")),
 }
 
 /**
@@ -35,6 +36,8 @@ class Tally {
     var bestWeek = 0.0; var bestMonth = 0.0
     val seasons = HashSet<Int>()
     var met = 0
+    /** Keys of the campaigns finished so far. */
+    val campaigns = HashSet<String>()
     var gap = 0L // days since the patrol before this one
     var dayRow = 0 // days in a row with a patrol, ending with this one
     var bestRow = 0
@@ -51,6 +54,8 @@ enum class Feat(
     val group: FeatGroup, val glyph: Glyph, val title: L, val about: L,
     val test: (Patrol, Tally) -> Boolean,
     val progress: ((Tally) -> Pair<Double, Double>)? = null,
+    /** The campaign whose medal this is, if it's one. */
+    val campaign: String? = null,
 ) {
     FIRST(FeatGroup.DISTANCE, Glyph.STAR, L("Первый дозор", "First patrol"), L("Выйти в первый дозор.", "Go on your first patrol."), { _, _ -> true }),
     FIVE(FeatGroup.DISTANCE, Glyph.ROAD, L("Пятёрка", "Five"), L("Пробежать 5 км за раз.", "Run 5 km in one go."), { p, _ -> p.run.km >= 5 }, { it.longest to 5.0 }),
@@ -114,7 +119,28 @@ enum class Feat(
     HUNTER(FeatGroup.LORE, Glyph.PAW, L("Охотник за следами", "Tracker"), L("Встретить 10 существ.", "Meet 10 creatures."), { _, t -> t.met >= 10 }, { it.met.toDouble() to 10.0 }),
     HALF_LORE(FeatGroup.LORE, Glyph.EYE, L("Полкниги", "Half the book"), L("Встретить половину бестиария.", "Meet half the bestiary."), { _, t -> t.met * 2 >= Bestiary.all.size }, { it.met.toDouble() to Bestiary.all.size / 2.0 }),
     LOREMASTER(FeatGroup.LORE, Glyph.CROWN, L("Знаток Пограничья", "Loremaster"), L("Встретить всех существ бестиария.", "Meet every creature in the bestiary."), { _, t -> t.met >= Bestiary.all.size }, { it.met.toDouble() to Bestiary.all.size.toDouble() }),
+
+    // one medal for each campaign on the board, the first time it's finished
+    TRACT(FeatGroup.CAMPAIGN, Glyph.ROAD, "tract"),
+    PASS(FeatGroup.CAMPAIGN, Glyph.PEAK, "pass"),
+    ROUNDS(FeatGroup.CAMPAIGN, Glyph.BANNER, "rounds"),
+    QUIET(FeatGroup.CAMPAIGN, Glyph.FEATHER, "quiet"),
+    NIGHT(FeatGroup.CAMPAIGN, Glyph.CRESCENT, "night"),
+    GREET_DAWN(FeatGroup.CAMPAIGN, Glyph.SUNRISE, "dawn"),
+    WEATHER(FeatGroup.CAMPAIGN, Glyph.DROPS, "weather"),
+    LONG(FeatGroup.CAMPAIGN, Glyph.ARROW, "long"),
+    SURGE(FeatGroup.CAMPAIGN, Glyph.BOLT, "surge"),
+    SCOUT(FeatGroup.CAMPAIGN, Glyph.EYE, "scout"),
+    COMPANY(FeatGroup.CAMPAIGN, Glyph.BAND, "band"),
+    WAYFARER(FeatGroup.CAMPAIGN, Glyph.CROWN, L("Бывалый путник", "Seasoned wayfarer"), L("Пройти каждый поход с доски заданий.", "Finish every campaign on the board."),
+        { _, t -> t.campaigns.containsAll(Campaigns.byKey.keys) }, { t -> t.campaigns.count { it in Campaigns.byKey }.toDouble() to Campaigns.all.size.toDouble() }),
     ;
+
+    /** A campaign's medal: named after it, earned by finishing it. */
+    constructor(group: FeatGroup, glyph: Glyph, campaign: String) : this(group, glyph,
+        Campaigns.byKey.getValue(campaign).name,
+        Campaigns.byKey.getValue(campaign).name.let { n -> L("Пройти поход «${n.ru}».", "Finish the campaign \"${n.en}\".") },
+        { _, t -> campaign in t.campaigns }, null, campaign)
 
     companion object {
         private fun week(d: LocalDate): LocalDate = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -133,6 +159,7 @@ enum class Feat(
                 t.bestWeek = maxOf(t.bestWeek, wk); t.bestMonth = maxOf(t.bestMonth, mo)
                 t.seasons += (p.date.monthValue % 12) / 3
                 t.met += p.events.count { it is Event.Met }
+                for (e in p.events) if (e is Event.CampaignDone) t.campaigns += e.c.key
                 t.gap = last?.let { ChronoUnit.DAYS.between(it, p.date) } ?: 0
                 t.dayRow = when {
                     last == null -> 1

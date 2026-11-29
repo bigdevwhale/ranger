@@ -33,6 +33,7 @@ import app.ranger.data.Palette
 import app.ranger.data.Quest
 import app.ranger.data.Shoe
 import app.ranger.domain.Campaigns
+import app.ranger.domain.Feat
 import app.ranger.domain.Hunt
 import app.ranger.domain.Ranks
 import app.ranger.domain.Skill
@@ -43,6 +44,7 @@ import app.ranger.ui.Nav
 import app.ranger.ui.Overlay
 import app.ranger.ui.Pips
 import app.ranger.ui.art.Beast
+import app.ranger.ui.art.Medal
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
@@ -180,6 +182,8 @@ fun BoardSheet(w: World, nav: Nav) {
                 if (!sure) sure = true else c.write { dao.update(active.q.copy(abandonedAt = System.currentTimeMillis())) }
             }, Modifier.padding(top = 8.dp), kind = Look.GHOST, small = true)
         } else Text(t("Выберите поход. Он засчитывает дозоры с сегодняшнего дня.", "Choose a campaign. It counts patrols from today."), style = T.Muted)
+        Text(t("За каждый пройденный поход — его медаль в зале подвигов, а за все походы — медаль «Бывалый путник».",
+            "Each campaign finished earns its medal in the hall of feats, and all of them together earn \"Seasoned wayfarer\"."), style = T.Small)
         val done = w.quests.filter { it.doneAt != null }.groupingBy { it.c.key }.eachCount()
         for (cp in Campaigns.all) Card {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -188,6 +192,9 @@ fun BoardSheet(w: World, nav: Nav) {
                     Text(cp.about.of(ru), style = T.Muted)
                     Text((if (ru) "${Fmt.days(cp.days, true)}" else Fmt.days(cp.days, false)) + (done[cp.key]?.let { if (ru) " · пройден ×$it" else " · done ×$it" } ?: ""), style = T.Small)
                 }
+                Feat.entries.firstOrNull { it.campaign == cp.key }?.let { f -> w.feats[f]?.let { st ->
+                    Medal(st, Modifier.size(44.dp).clip(CircleShape).clickable { nav.go(Overlay.Feat(f.name)) })
+                } }
             }
             if (active == null) Btn(t("Выступить", "Set out"), {
                 val now = System.currentTimeMillis()
@@ -206,39 +213,83 @@ fun BootsSheet(w: World, nav: Nav) {
     val c = LocalContext.current.container
     var name by remember { mutableStateOf("") }
     var base by remember { mutableStateOf("") }
+    var limit by remember { mutableStateOf("") }
     var color by remember { mutableStateOf(0) }
+    var editing by remember { mutableStateOf<Long?>(null) }
     Sheet(nav::close) {
         app.ranger.ui.art.SheetBanner("boots")
         Text(t("Сапоги", "Boots"), style = T.Title)
-        Text(t("Пара служит обычно 600–800 км. Когда она отслужит, её вешают на частокол заставы.", "A pair usually lasts 600–800 km. When it's done, it's hung on the outpost's wall."), style = T.Muted)
+        Text(t("Пара служит обычно 600–800 км; свой срок можно задать каждой паре. Когда она отслужит, её вешают на частокол заставы.",
+            "A pair usually lasts 600–800 km; each pair can have its own. When it's done, it's hung on the outpost's wall."), style = T.Muted)
         for (st in w.shoeStats.sortedBy { it.shoe.retiredAt != null }) Card {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(18.dp).clip(CircleShape).background(Color(Palette.boots[st.shoe.color.mod(Palette.BOOTS)])))
                 Column(Modifier.weight(1f)) {
                     Text(st.shoe.name, style = T.Strong)
-                    Text("${Fmt.km(st.km * 1000, ru)} · ${Fmt.patrols(st.runs, ru)}" + (st.shoe.retiredAt?.let { if (ru) " · на стене с ${Fmt.date(it, true)}" else " · on the wall since ${Fmt.date(it, false)}" } ?: ""), style = T.Small)
+                    Text("${Fmt.km(st.km * 1000, ru)} / ${st.shoe.limitKm} · ${Fmt.patrols(st.runs, ru)}" + (st.shoe.retiredAt?.let { if (ru) " · на стене с ${Fmt.date(it, true)}" else " · on the wall since ${Fmt.date(it, false)}" } ?: ""), style = T.Small)
                 }
                 if (st.shoe.retiredAt == null) Chip(if (w.s.defaultShoe == st.shoe.id) t("основные", "main") else t("сделать основными", "make main"), w.s.defaultShoe == st.shoe.id,
                     { c.write { settings.update { s -> s.copy(defaultShoe = if (s.defaultShoe == st.shoe.id) null else st.shoe.id) } } })
             }
-            if (st.shoe.retiredAt == null) {
-                Bar(st.wear.toFloat(), Modifier.fillMaxWidth().padding(top = 8.dp), color = if (st.wear > .9) C.seal else C.soft)
-                Btn(t("Повесить на частокол", "Hang on the wall"), { c.write { dao.update(st.shoe.copy(retiredAt = System.currentTimeMillis())); if (settings.now().defaultShoe == st.shoe.id) settings.update { it.copy(defaultShoe = null) } } },
-                    Modifier.padding(top = 8.dp), kind = Look.GHOST, small = true)
+            if (st.shoe.retiredAt == null) Bar(st.wear.toFloat(), Modifier.fillMaxWidth().padding(top = 8.dp), color = if (st.wear > .9) C.seal else C.soft)
+            if (editing == st.shoe.id) ShoeEditor(st.shoe, onDone = { editing = null })
+            else Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Btn(t("Править", "Edit"), { editing = st.shoe.id }, kind = Look.GHOST, small = true)
+                if (st.shoe.retiredAt == null) Btn(t("Повесить на частокол", "Hang on the wall"), { c.write { dao.update(st.shoe.copy(retiredAt = System.currentTimeMillis())); if (settings.now().defaultShoe == st.shoe.id) settings.update { it.copy(defaultShoe = null) } } },
+                    kind = Look.GHOST, small = true)
+                else Btn(t("Снять со стены", "Take down"), { c.write { dao.update(st.shoe.copy(retiredAt = null)) } }, kind = Look.GHOST, small = true)
             }
         }
         Section(t("Новая пара", "A new pair"))
         Field(name, { name = it }, t("Как называются", "What they're called"))
         Field(base, { base = it }, t("Уже набегано, км (если не новые)", "Kilometres they already have"), number = true)
-        Flow { Palette.boots.forEachIndexed { i, col -> Box(Modifier.size(30.dp).clip(CircleShape).background(Color(col)).border(if (color == i) 3.dp else 0.dp, C.ink, CircleShape).clickable { color = i }) } }
+        Field(limit, { limit = it }, t("Сколько прослужат, км (обычно 700)", "How long they'll last, km (usually 700)"), number = true)
+        BootColors(color) { color = it }
         Btn(t("Поставить на полку", "Put on the shelf"), {
             val n = name.trim(); if (n.isEmpty()) return@Btn
             c.write {
-                val id = dao.insert(Shoe(name = n, color = color, baseKm = base.replace(',', '.').toDoubleOrNull() ?: 0.0))
+                val id = dao.insert(Shoe(name = n, color = color, baseKm = parseKm(base) ?: 0.0, limitKm = limitOf(limit) ?: 700))
                 if (settings.now().defaultShoe == null) settings.update { it.copy(defaultShoe = id) }
             }
-            name = ""; base = ""
+            name = ""; base = ""; limit = ""
         }, Modifier.fillMaxWidth())
+    }
+}
+
+private fun parseKm(s: String) = s.filterNot { it.isWhitespace() }.replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 }
+private fun limitOf(s: String) = parseKm(s)?.toInt()?.takeIf { it > 0 }
+
+@Composable
+private fun BootColors(color: Int, pick: (Int) -> Unit) {
+    Flow { Palette.boots.forEachIndexed { i, col -> Box(Modifier.size(30.dp).clip(CircleShape).background(Color(col)).border(if (color == i) 3.dp else 0.dp, C.ink, CircleShape).clickable { pick(i) }) } }
+}
+
+/** Fixing a pair already on the shelf: its name, colour, the kilometres it came with and how long it should last. */
+@Composable
+private fun ShoeEditor(shoe: Shoe, onDone: () -> Unit) {
+    val c = LocalContext.current.container
+    val ru = LocalRu.current
+    var name by remember(shoe.id) { mutableStateOf(shoe.name) }
+    var base by remember(shoe.id) { mutableStateOf(shoe.baseKm.let { b -> if (b == 0.0) "" else if (b % 1 == 0.0) b.toInt().toString() else b.toString().let { if (ru) it.replace('.', ',') else it } }) }
+    var limit by remember(shoe.id) { mutableStateOf(shoe.limitKm.toString()) }
+    var color by remember(shoe.id) { mutableStateOf(shoe.color) }
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // filled fields hide their hints, so each one is named above
+        Text(t("Название", "Name"), style = T.Small)
+        Field(name, { name = it }, t("Как называются", "What they're called"))
+        Text(t("Было набегано до приложения, км", "Kilometres they had before the app"), style = T.Small)
+        Field(base, { base = it }, "0", number = true)
+        Text(t("Сколько прослужат, км", "How long they'll last, km"), style = T.Small)
+        Field(limit, { limit = it }, "700", number = true)
+        BootColors(color) { color = it }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Btn(t("Сохранить", "Save"), {
+                val n = name.trim(); if (n.isEmpty()) return@Btn
+                c.write { dao.update(shoe.copy(name = n, color = color, baseKm = parseKm(base) ?: 0.0, limitKm = limitOf(limit) ?: shoe.limitKm)) }
+                onDone()
+            }, small = true)
+            Btn(t("Отмена", "Cancel"), onDone, kind = Look.GHOST, small = true)
+        }
     }
 }
 

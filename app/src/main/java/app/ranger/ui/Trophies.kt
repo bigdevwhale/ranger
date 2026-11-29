@@ -52,6 +52,7 @@ fun FeatState.progressText(ru: Boolean): String? {
         f == Feat.SEASONS -> if (ru) "сезонов" else "seasons"
         f == Feat.ELEMENTS -> if (ru) "стихий" else "elements"
         f.group == FeatGroup.LORE -> if (ru) "существ" else "creatures"
+        f == Feat.WAYFARER -> if (ru) "походов" else "campaigns"
         else -> ""
     }
     return (if (ru) "${n(now)} из ${n(goal)}" else "${n(now)} of ${n(goal)}") + if (unit.isEmpty()) "" else " $unit"
