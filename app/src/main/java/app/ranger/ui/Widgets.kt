@@ -127,7 +127,7 @@ fun TrailMap(w: World, p: Patrol, modifier: Modifier = Modifier) {
     val chart by produceState<android.graphics.Bitmap?>(null, p.run.id, p.run.terrainDone) {
         value = withContext(Dispatchers.Default) {
             val trail = MapArt.trail(p.run.id, p.run.line, w.s.hidden, fresh = true)
-            runCatching { MapArt.draw(ctx, listOf(trail), emptyList(), 1000, online = !app.ranger.BuildConfig.DEMO, radiusKm = 60.0, corridorM = 420.0) }.getOrNull()?.bitmap
+            runCatching { MapArt.draw(ctx, listOf(trail), 1000, online = !app.ranger.BuildConfig.DEMO, radiusKm = 60.0, corridorM = 420.0) }.getOrNull()?.bitmap
         }
     }
     Box(modifier.fillMaxWidth().aspectRatio(1.35f).clip(Sh.Md).background(C.deep).border(1.dp, C.line, Sh.Md), contentAlignment = Alignment.Center) {

@@ -18,6 +18,9 @@ object Ranks {
         Rank(85_000, L("Легенда Пограничья", "Legend of the Borderlands"), L("Золотой флаг над донжоном.", "A golden flag over the keep.")),
     )
 
+    /** Valour gathered within the current rank, and how much the rank takes; null at the top. */
+    fun within(xp: Int): Pair<Int, Int>? { val i = index(xp); return all.getOrNull(i + 1)?.let { (xp - all[i].at).coerceAtLeast(0) to it.at - all[i].at } }
+
     fun index(xp: Int) = all.indexOfLast { xp >= it.at }.coerceAtLeast(0)
 }
 

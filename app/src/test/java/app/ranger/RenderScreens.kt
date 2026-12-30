@@ -6,6 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import app.ranger.data.DemoSeed
 import app.ranger.data.Settings
@@ -53,11 +55,12 @@ abstract class ScreensBase {
         app.container.settings.now()
     }
 
-    private fun shot(name: String, wait: String? = null, desc: String? = null, content: @Composable () -> Unit) {
+    private fun shot(name: String, wait: String? = null, desc: String? = null, then: () -> Unit = {}, content: @Composable () -> Unit) {
         rule.mainClock.autoAdvance = false
         rule.setContent { RangerTheme { CompositionLocalProvider(LocalRu provides ru) { content() } } }
         if (wait != null) rule.waitUntil(60_000) { rule.mainClock.advanceTimeBy(200); rule.onAllNodesWithText(wait, substring = true).fetchSemanticsNodes().isNotEmpty() }
         if (desc != null) rule.waitUntil(240_000) { rule.mainClock.advanceTimeBy(200); Thread.sleep(50); rule.onAllNodesWithContentDescription(desc).fetchSemanticsNodes().isNotEmpty() }
+        then()
         rule.mainClock.advanceTimeBy(3_000)
         rule.waitForIdle()
         Thread.sleep(1500)
@@ -82,6 +85,17 @@ abstract class ScreensBase {
     @Test fun map() {
         val s = seed()
         shot("2-map", desc = if (ru) "Карта Пограничья" else "Map of the Borderlands") { RangerRoot(s, evening, Tab.MAP) }
+    }
+    @Test fun mapSeal() {
+        val s = seed()
+        val w = runBlocking { app.container.world(evening) }
+        val names = w.met.map { it.c.name.of(ru) }
+        shot("2b-map-seal", desc = if (ru) "Карта Пограничья" else "Map of the Borderlands", then = {
+            // the seal of the most meetings: its label lists them
+            val seals = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("a seal") { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.any { d -> d.split(", ").all { it in names } } == true })
+            val i = seals.fetchSemanticsNodes().withIndex().maxBy { it.value.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription][0].count { c -> c == ',' } }.index
+            seals[i].performClick()
+        }) { RangerRoot(s, evening, Tab.MAP) }
     }
     @Test fun bestiary() = screen("3-bestiary", Tab.BESTIARY)
     @Test fun chronicle() = screen("4-chronicle", Tab.CHRONICLE)

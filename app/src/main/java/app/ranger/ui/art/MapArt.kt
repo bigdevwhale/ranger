@@ -23,9 +23,6 @@ import kotlin.random.Random
 /** A track to draw: its points with hidden places cut out, already split where the cut was. */
 class Trail(val id: Long, val parts: List<List<Pair<Double, Double>>>, val fresh: Boolean)
 
-/** A seal on the map: where a creature was met. */
-class Pin(val lat: Double, val lon: Double, val key: String)
-
 class Chart(val bitmap: Bitmap, val x0: Double, val y0: Double, val scale: Double) {
     /** Bitmap pixel of a coordinate. */
     fun px(lat: Double, lon: Double) = ((Tiles.fx(lon) - x0) * scale).toFloat() to ((Tiles.fy(lat) - y0) * scale).toFloat()
@@ -56,10 +53,10 @@ object MapArt {
 
     /**
      * Draws the Borderlands: parchment, the land the trails passed through (water, woods, parks, roads), the trails
-     * in red ink and seals where creatures were met. Land far from any trail stays blank, as on an explorer's map.
+     * in red ink. Land far from any trail stays blank, as on an explorer's map. Meetings are laid over it by the map screen.
      * [maxPx] bounds the longer side. Only cached tiles are used unless [online].
      */
-    fun draw(ctx: Context, trails: List<Trail>, pins: List<Pin>, maxPx: Int, online: Boolean, focus: Pair<Double, Double>? = null, radiusKm: Double = 12.0, corridorM: Double = 260.0, home: Pair<Double, Double>? = null, aspect: Double = 0.0): Chart? {
+    fun draw(ctx: Context, trails: List<Trail>, maxPx: Int, online: Boolean, focus: Pair<Double, Double>? = null, radiusKm: Double = 12.0, corridorM: Double = 260.0, home: Pair<Double, Double>? = null, aspect: Double = 0.0): Chart? {
         val all = trails.flatMap { t -> t.parts.flatten() }
         if (all.isEmpty()) return null
         // the region: everything within [radiusKm] of the focus (or of the middle), so a trip abroad doesn't shrink home to a dot
@@ -122,12 +119,6 @@ object MapArt {
             for (part in t.parts) c.drawPath(path(chart, part), line)
         }
         home?.let { (la, lo) -> val (hx, hy) = chart.px(la, lo); fort(c, hx, hy, base * 7) }
-        for (p in pins) {
-            val (px, py) = chart.px(p.lat, p.lon)
-            val r = base * 5.5f
-            c.drawCircle(px, py, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SEAL })
-            c.drawCircle(px, py, r * .62f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = r * .14f; color = 0x66FFFFFF })
-        }
         border(c, wPx, hPx)
         return chart
     }

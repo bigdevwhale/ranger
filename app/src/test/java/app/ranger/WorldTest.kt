@@ -48,6 +48,22 @@ class WorldTest {
         assertTrue(p.events.any { it is Event.Met && it.c.key == "wisp_light" })
     }
 
+    @Test fun theBarCountsFromTheRankItself() {
+        // #3: 2018 of valour is a fifth of the way from 1500 to 4000, not half
+        assertEquals(518 to 2500, app.ranger.domain.Ranks.within(2018))
+        assertEquals(0 to 1500, app.ranger.domain.Ranks.within(0))
+        assertEquals(0 to 2500, app.ranger.domain.Ranks.within(1500))
+        assertEquals(null, app.ranger.domain.Ranks.within(90_000))
+    }
+
+    @Test fun sealsSideBySideShareOne() {
+        fun o(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x, y)
+        val at = listOf(o(0f, 0f), o(10f, 0f), o(100f, 0f), o(0f, 12f))
+        assertEquals(listOf(listOf(0, 1, 3), listOf(2)), app.ranger.ui.groups(at, 20f))
+        assertEquals(4, app.ranger.ui.groups(at.map { it * 4f }, 20f).size)
+        assertEquals(emptyList<List<Int>>(), app.ranger.ui.groups(emptyList(), 20f))
+    }
+
     @Test fun huntStages() {
         val lynx = Bestiary.byKey["lynx"]!!
         assertEquals(listOf(0, 1, 2, 3, 3), (0..4).map { Bestiary.stage(lynx, it) })

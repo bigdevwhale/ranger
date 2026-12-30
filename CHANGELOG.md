@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.5.2]
+
+- The seals on the map show who was met there: each carries the creature's portrait. Tap one for the name, the date and the patrol, and from there to the page in the bestiary. Meetings side by side share one seal with their number. A short note on the map explains the seals until you've read it (#4).
+- The bar of the rank and the numbers beside it say the same: valour gathered since the last rank, out of what the next one takes. The rest of the bar is visible now (#3).
+
+<!-- tg
+«Следопыт» 1.5.2.
+На карте теперь видно, кого вы встретили: на печатях портреты существ. Нажмите на печать – откроются имя, дата и дозор.
+Полоска опыта и цифры рядом больше не расходятся: и там, и там – сколько набрано до следующего звания.
+-->
+
 ## [1.5.1]
 
 - Surges are told apart from GPS: a fix lost under trees or between houses and catching up with a leap no longer reads as a surge, so even runs stop showing as intervals. A surge is now 40 s to 5 min at least 20% faster than the run's usual speed, and getting going after a stop doesn't count.

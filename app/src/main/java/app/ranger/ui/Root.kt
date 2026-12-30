@@ -180,18 +180,18 @@ private fun Loading() {
 private fun Header(w: World, onRank: () -> Unit, onAdd: () -> Unit, onSettings: () -> Unit) {
     val ru = LocalRu.current
     val ri = w.rank
-    val r = Ranks.all[ri]; val next = Ranks.all.getOrNull(ri + 1)
+    val r = Ranks.all[ri]; val within = Ranks.within(w.xp)
     Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(C.night, C.night2))).statusBarsPadding().padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         app.ranger.ui.art.Crest(ri, Modifier.size(width = 34.dp, height = 40.dp).clickable(onClick = onRank))
         Box(Modifier.size(10.dp))
         Column(Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).clickable(onClick = onRank).padding(vertical = 2.dp)) {
             Text(r.name.of(ru), style = T.Name.copy(color = C.onDark))
-            val p = if (next == null) 1f else (w.xp - r.at).toFloat() / (next.at - r.at)
+            val p = within?.let { (have, need) -> have.toFloat() / need } ?: 1f
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f, fill = false).size(width = 120.dp, height = 5.dp).clip(CircleShape).background(C.night2)) {
+                Box(Modifier.weight(1f, fill = false).size(width = 120.dp, height = 5.dp).clip(CircleShape).background(C.onDark.copy(alpha = .22f))) {
                     Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)).size(height = 5.dp, width = 120.dp).clip(CircleShape).background(C.fire))
                 }
-                Text(if (next == null) Fmt.int(w.xp, ru) else "${Fmt.int(w.xp, ru)} / ${Fmt.int(next.at, ru)}", style = T.Small.copy(color = C.onDarkSoft))
+                Text(within?.let { (have, need) -> "${Fmt.int(have, ru)} / ${Fmt.int(need, ru)}" } ?: Fmt.int(w.xp, ru), style = T.Small.copy(color = C.onDarkSoft))
             }
         }
         val addLabel = t("Добавить дозор", "Add a patrol")

@@ -1,1 +1,2 @@
-Surges are no longer confused with GPS leaps, so even runs stop showing as intervals. "Through woods" now means parks, meadows and woods only, not city lawns. Runs already imported are counted again by themselves. The outpost now explains how fitness, fatigue and condition are counted.
+• The seals on the map carry portraits of the creatures you met. Tap one for the name, the date and the patrol.
+• The rank bar and the numbers beside it now say the same: valour gathered towards the next rank.
